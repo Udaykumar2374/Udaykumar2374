@@ -33,8 +33,7 @@ npx skills add Udaykumar2374/bankrupt
     <source media="(prefers-color-scheme: dark)" srcset="./profile/activity-dark.svg">
     <img alt="Contribution activity, last 31 days" src="./profile/activity.svg">
   </picture>
-</p>
-<p align="center">
+  <br>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./profile/snake-dark.svg">
     <img alt="Snake eating the contribution grid" src="./profile/snake.svg">

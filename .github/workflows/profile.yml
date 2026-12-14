@@ -37,6 +37,9 @@ jobs:
           outputs: |
             profile/snake.svg?color_snake=#1f2328&color_dots=#ebedf0,#99f6e4,#2dd4bf,#0d9488,#115e59
             profile/snake-dark.svg?color_snake=#e6edf3&color_dots=#161b22,#134e4a,#0f766e,#14b8a6,#5eead4
+      - name: Trim empty space above the snake
+        continue-on-error: true
+        run: python3 .github/scripts/trim_snake.py profile/snake.svg profile/snake-dark.svg
 
       # No Action exists for the activity graph: fetch it once a day and commit it, so the README never hotlinks the shared instance.
       - name: Activity graph
