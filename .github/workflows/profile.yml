@@ -1,0 +1,57 @@
+name: Update profile cards
+
+on:
+  schedule:
+    - cron: "17 5 * * *" # daily
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/profile.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-cards
+  cancel-in-progress: true
+
+env:
+  GH_USER: ${{ github.repository_owner }}
+  # Theme: GitHub's own canvas/text colors plus one teal accent.
+  GRAPH: area=true&radius=8&height=300&custom_title=Contribution%20activity%20(last%2031%20days)
+  GRAPH_LIGHT: bg_color=ffffff&color=1f2328&title_color=0f766e&line=0f766e&point=1f2328&area_color=0f766e
+  GRAPH_DARK: bg_color=0d1117&color=e6edf3&title_color=2dd4bf&line=2dd4bf&point=e6edf3&area_color=2dd4bf
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Generators may fail (API rate limits). continue-on-error keeps the last good SVG in the repo.
+      - name: Contribution snake
+        continue-on-error: true
+        uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3
+        with:
+          github_user_name: ${{ env.GH_USER }}
+          outputs: |
+            profile/snake.svg?color_snake=#1f2328&color_dots=#ebedf0,#99f6e4,#2dd4bf,#0d9488,#115e59
+            profile/snake-dark.svg?color_snake=#e6edf3&color_dots=#161b22,#134e4a,#0f766e,#14b8a6,#5eead4
+
+      # No Action exists for the activity graph: fetch it once a day and commit it, so the README never hotlinks the shared instance.
+      - name: Activity graph
+        continue-on-error: true
+        run: |
+          base="https://github-readme-activity-graph.ashutosh-dwivedi0710.workers.dev/graph?username=$GH_USER&$GRAPH"
+          for v in "activity:$GRAPH_LIGHT" "activity-dark:$GRAPH_DARK"; do
+            curl -fsSL --max-time 60 "$base&${v#*:}" -o "/tmp/${v%%:*}.svg" && grep -q '<svg' "/tmp/${v%%:*}.svg" && mv "/tmp/${v%%:*}.svg" "profile/${v%%:*}.svg" || echo "::warning::${v%%:*} graph fetch failed, keeping previous"
+          done
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add profile/*.svg
+          git diff --cached --quiet && exit 0
+          git commit -m "Update profile cards"
+          git push
